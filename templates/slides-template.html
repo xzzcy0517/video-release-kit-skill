@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{视频标题}}</title>
+<style>
+:root {
+  --bg: #0d1117; --bg-card: #161b22; --border: #30363d;
+  --text: #e6edf3; --text-secondary: #8b949e;
+  --accent: #58a6ff; --accent-2: #7ee787; --accent-3: #f0883e;
+  --accent-4: #f78166; --accent-5: #f85149;
+  --shadow: 0 8px 40px rgba(0,0,0,0.5);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html,body { height:100%; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  overflow: hidden; position: relative;
+}
+body::before {
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 10%, rgba(88,166,255,0.08), transparent),
+    radial-gradient(ellipse 50% 40% at 80% 20%, rgba(126,231,135,0.05), transparent),
+    radial-gradient(ellipse 55% 45% at 50% 90%, rgba(240,136,62,0.06), transparent);
+}
+body::after {
+  content:""; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 60px 60px;
+  -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+}
+.slide {
+  position:absolute; inset:0; z-index:1;
+  display:flex; flex-direction:column; justify-content:center;
+  width:96vw; max-width:1100px; height:calc(100vh - 120px);
+  margin:auto; padding:clamp(28px,4vw,56px);
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:clamp(16px,2vw,24px); box-shadow:var(--shadow);
+  opacity:0; transform:translateY(16px) scale(0.98); pointer-events:none;
+  transition:opacity 0.4s ease, transform 0.4s ease;
+}
+.slide.active { opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+
+/* 通用元素 */
+.label {
+  display:inline-block; align-self:flex-start;
+  font-size:clamp(12px,1.2vw,15px); font-weight:700; color:var(--accent);
+  background:rgba(88,166,255,0.12); border:1px solid rgba(88,166,255,0.25);
+  padding:6px 16px; border-radius:18px; letter-spacing:0.12em;
+  margin-bottom:clamp(12px,2vh,22px);
+}
+.section-title { font-size:clamp(26px,3.2vw,40px); font-weight:700; line-height:1.3; margin-bottom:clamp(8px,1.5vh,16px); }
+.section-desc { font-size:clamp(14px,1.5vw,18px); color:var(--text-secondary); line-height:1.7; margin-bottom:clamp(18px,3vh,32px); }
+.deco-line { width:88px; height:3px; border-radius:2px; background:var(--accent); }
+
+/* 全出血页面（封面/章节页）：去掉卡片，内容直接排在背景上 */
+.slide-fullbleed {
+  background:transparent; border:none; box-shadow:none;
+  width:100%; max-width:none; height:100vh; padding:0;
+}
+
+/* 封面：双行大标题 + 角落水印 */
+.slide-cover { align-items:center; text-align:center; }
+.series-tag {
+  font-size:clamp(16px,1.6vw,28px); font-weight:700; color:var(--accent);
+  background:rgba(88,166,255,0.12); border:2px solid rgba(88,166,255,0.35);
+  padding:12px 36px; border-radius:999px; letter-spacing:0.08em;
+  margin-bottom:clamp(40px,7vh,80px);
+}
+.slide-cover h1 .l1 {
+  display:block; font-size:clamp(64px,6.7vw,128px); font-weight:800; line-height:1.15; letter-spacing:0.01em;
+  background:linear-gradient(135deg, #f0f3fa, #b8c4dd);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.slide-cover h1 .l2 {
+  display:block; font-size:clamp(96px,10.4vw,200px); font-weight:900; line-height:1.15; letter-spacing:0.02em;
+  background:linear-gradient(90deg, #58a6ff, #7ee787);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  margin-top:16px;
+}
+.slide-cover .deco-line {
+  background:linear-gradient(90deg, #58a6ff, #7ee787);
+  width:clamp(100px,6.3vw,120px); height:7px; border-radius:4px;
+  margin:clamp(34px,6vh,64px) 0 clamp(24px,4vh,44px);
+}
+.slide-cover .subtitle { font-size:clamp(18px,1.8vw,34px); color:var(--text-secondary); letter-spacing:0.04em; line-height:1.6; }
+.wm {
+  position:absolute; z-index:2; font-size:clamp(13px,1.25vw,24px);
+  color:var(--text-secondary); opacity:0.55; letter-spacing:0.05em;
+}
+.wm-tl { top:clamp(28px,4.4vh,48px); left:clamp(30px,2.9vw,56px); }
+.wm-br { bottom:clamp(28px,4.4vh,48px); right:clamp(30px,2.9vw,56px); }
+
+/* 竖版封面（9:16，手机端观看）：封面所有文字整体加大，主标题必须撑满画面 */
+@media (max-aspect-ratio: 3/4) {
+  .slide-cover .series-tag { font-size:clamp(20px,3.4vw,40px); padding:16px 44px; margin-bottom:clamp(50px,8vh,100px); }
+  .slide-cover h1 .l1 { font-size:clamp(80px,14vw,220px); }
+  .slide-cover h1 .l2 { font-size:clamp(100px,17vw,340px); } /* 5 字大字标题单行约占画面 85%；l2 为 4 字可调到 20vw，6 字以上需再调小 */
+  .slide-cover .deco-line { width:clamp(120px,12vw,200px); height:8px; }
+  .slide-cover .subtitle { font-size:clamp(22px,3.2vw,48px); }
+  .wm { font-size:clamp(16px,2.4vw,36px); }
+}
+
+/* 章节页：全出血大字标题（仅标题，不放正文） */
+.slide-chapter { align-items:center; justify-content:center; text-align:center; }
+.chapter-ghost {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-54%);
+  font-size:clamp(240px,26vw,420px); font-weight:900; line-height:1;
+  color:rgba(88,166,255,0.05); pointer-events:none; user-select:none; z-index:0;
+}
+.chapter-badge {
+  position:relative; z-index:1;
+  font-size:clamp(16px,1.6vw,26px); font-weight:700; color:var(--accent);
+  background:rgba(88,166,255,0.12); border:2px solid rgba(88,166,255,0.35);
+  padding:12px 40px; border-radius:999px; letter-spacing:0.15em;
+  margin-bottom:clamp(30px,5vh,56px);
+}
+.slide-chapter h2 {
+  position:relative; z-index:1;
+  font-size:clamp(56px,5.8vw,110px); font-weight:800; line-height:1.25; max-width:92%;
+  background:linear-gradient(90deg, #58a6ff, #7ee787);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.slide-chapter .deco-line {
+  position:relative; z-index:1;
+  background:linear-gradient(90deg, #58a6ff, #7ee787);
+  width:clamp(110px,7.3vw,140px); height:6px; border-radius:3px;
+  margin-top:clamp(30px,5vh,56px);
+}
+
+/* 列表卡片（总结页） */
+.step-list { display:flex; flex-direction:column; gap:clamp(10px,1.8vh,18px); width:100%; }
+.step-item {
+  display:flex; align-items:center; gap:clamp(14px,1.8vw,22px);
+  background:var(--bg); border:1px solid var(--border); border-radius:14px;
+  padding:clamp(12px,1.8vh,18px) clamp(16px,2vw,24px);
+}
+.step-num {
+  flex-shrink:0; width:42px; height:42px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; font-weight:800;
+}
+.step-num.c1 { background:#121d34; color:#58a6ff; }
+.step-num.c2 { background:#2a1e18; color:#f0883e; }
+.step-num.c3 { background:#2a1c18; color:#f78166; }
+.step-num.c4 { background:#2a1616; color:#f85149; }
+.step-num.c5 { background:#18241c; color:#7ee787; }
+.step-item p { font-size:clamp(14px,1.5vw,17px); line-height:1.6; }
+
+/* 结尾页：全出血 */
+.slide-ending { align-items:center; justify-content:center; text-align:center; }
+.slide-ending h1 {
+  font-size:clamp(56px,6vw,110px); font-weight:800; line-height:1.25;
+  background:linear-gradient(90deg, #58a6ff, #7ee787);
+  -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+}
+.slide-ending .deco-line {
+  background:linear-gradient(90deg, #58a6ff, #7ee787);
+  width:clamp(110px,7.3vw,140px); height:6px; border-radius:3px;
+  margin:clamp(30px,5vh,56px) 0 clamp(20px,3.5vh,40px);
+}
+.ending-desc { font-size:clamp(17px,1.9vw,30px); color:var(--text-secondary); line-height:1.7; max-width:80%; }
+.action-tags { display:flex; gap:clamp(14px,1.5vw,24px); flex-wrap:wrap; justify-content:center; margin-top:clamp(24px,4.5vh,48px); }
+.action-tag {
+  font-size:clamp(15px,1.5vw,24px); color:var(--text);
+  background:var(--bg-card); border:1px solid var(--border);
+  padding:clamp(10px,1.2vh,16px) clamp(22px,2vw,36px); border-radius:999px; white-space:nowrap;
+}
+
+/* 底部导航栏 */
+.nav-bar {
+  position:fixed; bottom:22px; left:50%; transform:translateX(-50%); z-index:10;
+  display:flex; align-items:center; gap:16px;
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:40px; padding:10px 20px; box-shadow:var(--shadow);
+}
+.nav-btn {
+  width:38px; height:38px; border-radius:50%; border:1px solid var(--border);
+  background:var(--bg); color:var(--text); font-size:16px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:border-color 0.2s, color 0.2s;
+}
+.nav-btn:hover { border-color:var(--accent); color:var(--accent); }
+.progress-dots { display:flex; gap:8px; align-items:center; }
+.dot {
+  width:8px; height:8px; border-radius:4px; background:var(--border);
+  transition:all 0.3s ease; cursor:pointer;
+}
+.dot.active { width:24px; background:var(--accent); }
+.page-indicator { font-size:13px; color:var(--text-secondary); min-width:52px; text-align:center; font-variant-numeric:tabular-nums; }
+
+/* 键盘提示 */
+.kb-hint {
+  position:fixed; top:20px; right:24px; z-index:10;
+  display:flex; gap:6px; align-items:center;
+  font-size:12px; color:var(--text-secondary);
+}
+.kb-hint kbd {
+  background:var(--bg-card); border:1px solid var(--border); border-radius:6px;
+  padding:3px 8px; font-family:inherit; font-size:12px; color:var(--text-secondary);
+}
+
+/* 截图模式：?slide=N 时隐藏导航并禁用动画 */
+body.shot .nav-bar, body.shot .kb-hint { display:none; }
+body.shot .slide { height:calc(100vh - 64px); transition:none; }
+body.shot .slide-fullbleed { height:100vh; }
+
+@media (max-width:640px) {
+  .kb-hint { display:none; }
+  .progress-dots { display:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="kb-hint"><kbd>←</kbd><kbd>→</kbd><span>翻页</span><kbd>f</kbd><span>全屏</span></div>
+
+<!-- ============================================================
+     页面结构固定为：封面 → 每章一页章节页 → 课程总结 → 感谢观看。
+     把 {{...}} 占位符替换为实际内容；章节页按需复制。
+     ============================================================ -->
+
+<!-- 封面：双行大标题 + 角落水印。l1 较小（浅色渐变），l2 是大字（蓝绿渐变），l2 必须比 l1 醒目 -->
+<section class="slide slide-fullbleed slide-cover">
+  <div class="wm wm-tl">{{左上水印，如：AI 工具实战}}</div>
+  <div class="wm wm-br">{{右下水印，如：@最喜欢真真的小陈}}</div>
+  <div class="series-tag">{{系列胶囊标签，如：✨ 全平台上手}}</div>
+  <h1><span class="l1">{{标题第一行}}</span><span class="l2">{{标题第二行·大字}}</span></h1>
+  <div class="deco-line"></div>
+  <p class="subtitle">{{副标题：用 · 分隔的 3~4 个关键词}}</p>
+</section>
+
+<!-- 章节页：每章复制一份，只放标题。ghost 是两位章节号背景字，badge 是「第 N 章」。
+     标题 ≤15 字，绝不放正文内容。 -->
+<section class="slide slide-fullbleed slide-chapter">
+  <div class="chapter-ghost">01</div>
+  <div class="chapter-badge">第 1 章</div>
+  <h2>{{章节标题}}</h2>
+  <div class="deco-line"></div>
+</section>
+
+<!-- 课程总结：3~5 条要点，每条一行；step-num 的颜色类按 c1~c5 循环 -->
+<section class="slide">
+  <span class="label">课程总结</span>
+  <h2 class="section-title">本期要点回顾</h2>
+  <p class="section-desc">{{一句话总结本期内容}}</p>
+  <div class="step-list">
+    <div class="step-item"><div class="step-num c1">1</div><p>{{要点 1}}</p></div>
+    <div class="step-item"><div class="step-num c2">2</div><p>{{要点 2}}</p></div>
+    <div class="step-item"><div class="step-num c3">3</div><p>{{要点 3}}</p></div>
+    <div class="step-item"><div class="step-num c4">4</div><p>{{要点 4}}</p></div>
+    <div class="step-item"><div class="step-num c5">5</div><p>{{要点 5}}</p></div>
+  </div>
+</section>
+
+<!-- 结尾页：结束语可微调，保持简短 -->
+<section class="slide slide-fullbleed slide-ending">
+  <div class="chapter-badge">感谢观看</div>
+  <h1>感谢观看</h1>
+  <div class="deco-line"></div>
+  <p class="ending-desc">{{结束语，如：如果这期视频对你有帮助，欢迎点赞收藏，我们下期视频见，拜拜 👋}}</p>
+  <div class="action-tags">
+    <span class="action-tag">👍 点赞</span>
+    <span class="action-tag">⭐ 收藏</span>
+    <span class="action-tag">💬 评论区聊聊</span>
+  </div>
+</section>
+
+<!-- 底部导航栏 -->
+<nav class="nav-bar">
+  <button class="nav-btn" id="prevBtn" aria-label="上一页">‹</button>
+  <div class="progress-dots" id="dots"></div>
+  <span class="page-indicator" id="pageInd">1 / 1</span>
+  <button class="nav-btn" id="nextBtn" aria-label="下一页">›</button>
+  <button class="nav-btn" id="fsBtn" aria-label="全屏">⛶</button>
+</nav>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+let cur = 0;
+
+const dotsBox = document.getElementById('dots');
+slides.forEach((_, i) => {
+  const d = document.createElement('span');
+  d.className = 'dot';
+  d.addEventListener('click', () => go(i));
+  dotsBox.appendChild(d);
+});
+const dots = Array.from(dotsBox.children);
+const pageInd = document.getElementById('pageInd');
+
+function go(n) {
+  cur = Math.max(0, Math.min(total - 1, n));
+  slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+  dots.forEach((d, i) => d.classList.toggle('active', i === cur));
+  pageInd.textContent = (cur + 1) + ' / ' + total;
+}
+function next() { go(cur + 1); }
+function prev() { go(cur - 1); }
+
+document.getElementById('nextBtn').addEventListener('click', next);
+document.getElementById('prevBtn').addEventListener('click', prev);
+document.getElementById('fsBtn').addEventListener('click', () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(total - 1);
+  else if (e.key === 'f' || e.key === 'F') document.getElementById('fsBtn').click();
+});
+
+let touchX = null;
+document.addEventListener('touchstart', e => { touchX = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) (dx < 0 ? next() : prev());
+  touchX = null;
+}, {passive:true});
+
+// ?slide=N 截图模式：隐藏导航，直达指定页
+const params = new URLSearchParams(location.search);
+if (params.has('slide')) {
+  document.body.classList.add('shot');
+  const n = parseInt(params.get('slide'), 10);
+  if (!isNaN(n)) go(n);
+} else {
+  go(0);
+}
+</script>
+</body>
+</html>
